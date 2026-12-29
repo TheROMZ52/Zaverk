@@ -7,7 +7,7 @@ import 'dictionary.dart';
 import 'translator.dart';
 
 const _bg = Color(0xFF090A0D);
-const _panel = Color(0xFF111216);
+const _panelColor = Color(0xFF111216);
 const _panelDeep = Color(0xFF0C0D10);
 const _ink = Color(0xFFF4EFE6);
 const _soft = Color(0xFFB8B1A6);
@@ -337,7 +337,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
     decoration: BoxDecoration(
       borderRadius: BorderRadius.circular(24),
       border: Border.all(color: _line),
-      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_panel, _panelDeep]),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_panelColor, _panelDeep]),
       boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 28, offset: const Offset(0, 14))],
     ),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -409,7 +409,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
 
   Widget _translatorPanel() => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: _panel, border: Border.all(color: _line), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 24, offset: const Offset(0, 12))]),
+    decoration: BoxDecoration(color: _panelColor, border: Border.all(color: _line), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 24, offset: const Offset(0, 12))]),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
         Expanded(child: _languagePicker(from, source: true)),
