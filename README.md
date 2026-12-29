@@ -4,7 +4,10 @@
 
 <br/>
 
-<img src="https://img.shields.io/badge/CONLANG-111111?style=for-the-badge&logo=googletranslate&logoColor=white" /> <img src="https://img.shields.io/badge/HTML-111111?style=for-the-badge&logo=html5&logoColor=white" /> <img src="https://img.shields.io/github/stars/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505&logo=github" /> <img src="https://img.shields.io/github/last-commit/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505" />
+<img src="https://img.shields.io/badge/CONLANG-111111?style=for-the-badge&logo=googletranslate&logoColor=white" />
+<img src="https://img.shields.io/badge/HTML-111111?style=for-the-badge&logo=html5&logoColor=white" />
+<img src="https://img.shields.io/github/stars/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505&logo=github" />
+<img src="https://img.shields.io/github/last-commit/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505" />
 
 <br/>
 
@@ -13,6 +16,10 @@
 ### Because apparently inventing a whole language is a perfectly normal side project.
 
 <img src="https://skillicons.dev/icons?i=html,css,js&theme=dark" />
+
+<br/>
+
+**[Live Translator](https://theromz52.github.io/Zaverk/)**
 
 </div>
 
@@ -24,29 +31,48 @@ This repository contains the translator website, its design specification, and t
 
 ---
 
-## 01 / DOCUMENTATION
+## 01 / Documentation
 
 - [English language guide](README.en.md)
 - [راهنمای فارسی زبان ژاورک](README.fa.md)
-- [Original Persian reference](ReadMe.md)
 - [Translator design notes](DESIGN.md)
 
 ---
 
-## 02 / PROJECT CONTENTS
+## 02 / Project Contents
 
-- `index.html` — translator website
-- `admin.html` — administration interface
-- `ReadMe.md` — original Persian alphabet and grammar reference
-- `DESIGN.md` — visual and interaction design specification
+| File | Description |
+|------|-------------|
+| `index.html` | Translator website |
+| `admin.html` | Administration interface |
+| `README.en.md` | English language reference |
+| `README.fa.md` | Persian language reference |
+| `DESIGN.md` | Visual and interaction design specification |
 
 ---
 
-## 03 / LANGUAGE AT A GLANCE
+## 03 / Language at a Glance
 
-Žavërk uses a mostly phonetic writing system, a subject–object–verb base sentence order, and dedicated forms for pronouns, tense, negation, pluralization, adjectives, questions, and possession.
+Žavërk uses a mostly phonetic writing system, a **Subject–Object–Verb** base sentence order, and dedicated forms for pronouns, tense, negation, pluralization, adjectives, questions, and possession.
+
+**Quick examples:**
+
+| Žavërk | Meaning |
+|--------|---------|
+| `Në Vü Drøklæv.` | I love you. |
+| `Në Bë Mëla.` | I am good. |
+| `Šævra` | Hello |
+| `VæƵ` | Game |
 
 The documentation is experimental and may evolve as the language develops.
+
+---
+
+## 04 / Try it
+
+Open the live translator and play with the language:
+
+**https://theromz52.github.io/Zaverk/**
 
 ---
 
