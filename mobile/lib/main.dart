@@ -3,11 +3,42 @@ import 'package:flutter/services.dart';
 import 'dictionary.dart';
 import 'translator.dart';
 
+const _bg = Color(0xFF090A0D);
+const _panel = Color(0xFF111216);
+const _panelDeep = Color(0xFF0C0D10);
+const _ink = Color(0xFFF4EFE6);
+const _soft = Color(0xFFB8B1A6);
+const _muted = Color(0xFF7D7A76);
+const _line = Color(0xFF292A2F);
+const _blue = Color(0xFF7BDCFF);
+const _coral = Color(0xFFFF866F);
+const _lime = Color(0xFFD8F56D);
+
+TextStyle _faStyle({double size = 14, FontWeight weight = FontWeight.w400, Color color = _ink, double height = 1.65}) => TextStyle(
+  fontFamily: 'Vazirmatn',
+  fontFamilyFallback: const ['NotoSansArabic', 'NotoSans', 'Roboto', 'sans-serif'],
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
+
+TextStyle _latinStyle({double size = 14, FontWeight weight = FontWeight.w600, Color color = _ink, double height = 1.35}) => TextStyle(
+  fontFamily: 'SpaceGrotesk',
+  fontFamilyFallback: const ['NotoSans', 'Roboto', 'sans-serif'],
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: _bg,
+    systemNavigationBarIconBrightness: Brightness.light,
   ));
   runApp(const ZaverkApp());
 }
@@ -16,23 +47,18 @@ class ZaverkApp extends StatelessWidget {
   const ZaverkApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Žavërk',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF090A0D),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFF7BDCFF),
-          secondary: Color(0xFFFF866F),
-          surface: Color(0xFF111216),
-        ),
-        useMaterial3: true,
-      ),
-      home: const TranslatorPage(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Žavërk',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: _bg,
+      colorScheme: const ColorScheme.dark(primary: _blue, secondary: _coral, surface: _panel),
+      useMaterial3: true,
+      fontFamily: 'Vazirmatn',
+    ),
+    home: const TranslatorPage(),
+  );
 }
 
 class TranslatorPage extends StatefulWidget {
@@ -46,219 +72,398 @@ class _TranslatorPageState extends State<TranslatorPage> {
   Lang to = Lang.zv;
   final inputCtrl = TextEditingController();
   String output = '';
+  String status = 'آماده‌ام؛ متن را بنویس.';
 
   @override
   void initState() {
     super.initState();
-    inputCtrl.addListener(() {
-      setState(() => output = translate(inputCtrl.text, from, to));
+    inputCtrl.addListener(_translateNow);
+  }
+
+  void _translateNow() {
+    if (!mounted) return;
+    setState(() {
+      output = translate(inputCtrl.text, from, to);
+      status = inputCtrl.text.trim().isEmpty
+          ? 'آماده‌ام؛ متن را بنویس.'
+          : 'ترجمه آماده است؛ ${output.length.toString()} نویسه خروجی.';
+    });
+  }
+
+  void _changeLanguage(Lang? value, {required bool source}) {
+    if (value == null) return;
+    setState(() {
+      if (source) {
+        if (value == to) to = from;
+        from = value;
+      } else {
+        if (value == from) from = to;
+        to = value;
+      }
+      output = translate(inputCtrl.text, from, to);
     });
   }
 
   void _swap() {
     setState(() {
-      final tmp = from;
+      final previous = from;
       from = to;
-      to = tmp;
-      inputCtrl.text = output;
+      to = previous;
+      inputCtrl.value = TextEditingValue(
+        text: output,
+        selection: TextSelection.collapsed(offset: output.length),
+      );
       output = translate(inputCtrl.text, from, to);
     });
   }
 
   void _clear() {
     inputCtrl.clear();
-    setState(() => output = '');
+    setState(() { output = ''; status = 'متن پاک شد.'; });
   }
 
-  void _insertChar(String ch) {
-    final sel = inputCtrl.selection;
-    final text = inputCtrl.text;
-    final start = sel.isValid ? sel.start : text.length;
-    final end = sel.isValid ? sel.end : text.length;
-    final newText = text.replaceRange(start, end, ch);
+  void _insertChar(String character) {
+    final selection = inputCtrl.selection;
+    final start = selection.isValid ? selection.start : inputCtrl.text.length;
+    final end = selection.isValid ? selection.end : inputCtrl.text.length;
+    final next = inputCtrl.text.replaceRange(start, end, character);
     inputCtrl.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(offset: start + ch.length),
+      text: next,
+      selection: TextSelection.collapsed(offset: start + character.length),
     );
+  }
+
+  Future<void> _copy(String value) async {
+    if (value.isEmpty) {
+      _toast('چیزی برای کپی‌کردن نیست.');
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: value));
+    _toast('کپی شد.');
+  }
+
+  Future<void> _paste() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      if (data?.text != null) inputCtrl.text = data!.text!;
+    } catch (_) {
+      _toast('دسترسی به کلیپ‌بورد ممکن نیست.');
+    }
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message, style: _faStyle(size: 12)),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF202329),
+        duration: const Duration(seconds: 2),
+      ));
   }
 
   @override
   void dispose() {
+    inputCtrl.removeListener(_translateNow);
     inputCtrl.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: LayoutBuilder(builder: (context, constraints) {
+        final wide = constraints.maxWidth > 640;
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(wide ? 28 : 16, 18, wide ? 28 : 16, 36),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    width: 44, height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFF7BDCFF).withOpacity(0.4)),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/logo.png'),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Žavërk', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                      Text('Offline Translator', style: TextStyle(fontSize: 12, color: Color(0xFF7D7A76))),
-                    ],
-                  ),
+                  _header(),
+                  const SizedBox(height: 18),
+                  _hero(wide),
+                  const SizedBox(height: 14),
+                  _alphabetPanel(),
+                  const SizedBox(height: 14),
+                  _translatorPanel(),
+                  const SizedBox(height: 14),
+                  _referencePanels(wide),
+                  const SizedBox(height: 18),
+                  Center(child: Text('ŽAVËRK  •  LANGUAGE LAB', style: _latinStyle(size: 9, color: _muted, weight: FontWeight.w500))),
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(child: _langDropdown(from, true)),
-                  IconButton(onPressed: _swap, icon: const Icon(Icons.swap_horiz_rounded), color: const Color(0xFF7BDCFF)),
-                  Expanded(child: _langDropdown(to, false)),
-                ],
-              ),
-            ),
-            Expanded(child: _box('INPUT · ${langLabel(from).toUpperCase()}', isInput: true)),
-            Expanded(child: _box('OUTPUT · ${langLabel(to).toUpperCase()}', isInput: false)),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  for (final ch in specialChars)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ActionChip(
-                        label: Text(ch, style: const TextStyle(fontSize: 16)),
-                        onPressed: () => _insertChar(ch),
-                        backgroundColor: const Color(0xFF1A1B20),
-                        side: const BorderSide(color: Color(0xFF292A2F)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-              child: OutlinedButton.icon(
-                onPressed: _clear,
-                icon: const Icon(Icons.clear_all_rounded, size: 18),
-                label: const Text('پاک کردن'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF7D7A76),
-                  side: const BorderSide(color: Color(0xFF292A2F)),
-                  minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+        );
+      }),
+    ),
+  );
 
-  Widget _box(String label, {required bool isInput}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-      child: Container(
+  Widget _header() => Row(
+    children: [
+      Container(
+        width: 48, height: 48,
         decoration: BoxDecoration(
-          color: const Color(0xFF111216),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF292A2F)),
+          shape: BoxShape.circle,
+          color: const Color(0xFF101820),
+          border: Border.all(color: _blue.withOpacity(.4)),
+          boxShadow: [BoxShadow(color: _blue.withOpacity(.08), blurRadius: 24)],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF7D7A76), letterSpacing: 0.5)),
-                  if (!isInput && output.isNotEmpty)
-                    IconButton(
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: output));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('کپی شد'), duration: Duration(seconds: 1)),
-                        );
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 18),
-                      color: const Color(0xFF7BDCFF),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: isInput
-                  ? TextField(
-                      controller: inputCtrl,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: const TextStyle(fontSize: 18, height: 1.4),
-                      decoration: const InputDecoration(
-                        hintText: 'متن را بنویس...',
-                        hintStyle: TextStyle(color: Color(0xFF3A3531)),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.all(16),
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        output.isEmpty ? '...' : output,
-                        style: TextStyle(
-                          fontSize: 18, height: 1.4,
-                          color: output.isEmpty ? const Color(0xFF3A3531) : const Color(0xFFF4EFE6),
-                        ),
-                      ),
-                    ),
-            ),
-          ],
+        child: ClipOval(
+          child: Image.asset('assets/logo.png', fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Center(child: Text('Ž', style: _latinStyle(size: 24, color: _blue, weight: FontWeight.w800)))),
         ),
       ),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('LANGUAGE LAB', style: _latinStyle(size: 9, color: _blue, weight: FontWeight.w700)),
+        Text('مترجم ژاورک', style: _faStyle(size: 19, weight: FontWeight.w800)),
+      ])),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(color: Colors.white.withOpacity(.025), border: Border.all(color: const Color(0xFF3A3531)), borderRadius: BorderRadius.circular(9)),
+        child: Text('Žavërk • v10.0', style: _latinStyle(size: 9, color: _soft)),
+      ),
+    ],
+  );
+
+  Widget _hero(bool wide) => Container(
+    padding: EdgeInsets.all(wide ? 26 : 20),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: _line),
+      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_panel, _panelDeep]),
+      boxShadow: [BoxShadow(color: Colors.black.withOpacity(.22), blurRadius: 28, offset: const Offset(0, 14))],
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('FA  ↔  EN  ↔  ŽAVËRK', style: _latinStyle(size: 10, color: _blue, weight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      Text('سه زبان،', style: _faStyle(size: wide ? 35 : 31, weight: FontWeight.w800, height: 1.25)),
+      ShaderMask(
+        shaderCallback: (bounds) => const LinearGradient(colors: [_ink, _blue, _coral]).createShader(bounds),
+        child: Text('یک ابزار شخصی.', style: _faStyle(size: wide ? 35 : 31, weight: FontWeight.w800, color: Colors.white, height: 1.3)),
+      ),
+      const SizedBox(height: 10),
+      Text('یک مترجم کوچک و سریع برای تبدیل متن بین فارسی، انگلیسی و ژاورک؛ با واژه‌نامه داخلی و fallback کاراکتری برای کلمه‌های ناشناخته.', style: _faStyle(size: 12, color: _soft, height: 1.9)),
+      const SizedBox(height: 16),
+      Wrap(spacing: 7, runSpacing: 7, children: [
+        _chip('ترجمه در لحظه', _blue), _chip('۳ زبان', _lime), _chip('fallback کاراکتری', _coral), _chip('کپی و چسباندن', _soft),
+      ]),
+      const SizedBox(height: 18),
+      Container(height: 1, color: _line),
+      const SizedBox(height: 14),
+      Row(children: [
+        Container(width: 7, height: 7, decoration: const BoxDecoration(color: _lime, shape: BoxShape.circle)),
+        const SizedBox(width: 8),
+        Text('نمونه‌های ژاورک', style: _faStyle(size: 12, weight: FontWeight.w700, color: _soft)),
+      ]),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _heroSpecimen('فارسی', 'بازی', 'VæƵ'),
+        _heroSpecimen('فارسی', 'سلام', 'Šævra'),
+        _heroSpecimen('English', 'I love you.', 'Në Vü Drøklæv'),
+      ]),
+    ]),
+  );
+
+  Widget _chip(String label, Color accent) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: _panelDeep, border: Border.all(color: accent.withOpacity(.22)), borderRadius: BorderRadius.circular(9)),
+    child: Text(label, style: _faStyle(size: 10, color: _soft, weight: FontWeight.w500)),
+  );
+
+  Widget _heroSpecimen(String type, String source, String target) => Container(
+    constraints: const BoxConstraints(minWidth: 132),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    decoration: BoxDecoration(color: Colors.black.withOpacity(.18), border: Border.all(color: _line), borderRadius: BorderRadius.circular(12)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(type.toUpperCase(), style: _latinStyle(size: 8, color: _muted)),
+      const SizedBox(height: 5),
+      Text(source, style: _faStyle(size: 12, weight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(target, textDirection: TextDirection.ltr, style: _latinStyle(size: 14, color: _blue, weight: FontWeight.w700)),
+    ]),
+  );
+
+  Widget _alphabetPanel() => _panel(
+    title: 'الفبای ژاورک',
+    subtitle: 'ŽAVËRK ALPHABET',
+    child: Wrap(spacing: 6, runSpacing: 7, children: [
+      for (final char in specialChars) InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _insertChar(char),
+        child: Container(
+          width: 39, height: 39,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: _panelDeep, border: Border.all(color: _line), borderRadius: BorderRadius.circular(8)),
+          child: Text(char, style: _latinStyle(size: 15, color: const Color(0xFFDBF6FF))),
+        ),
+      ),
+    ]),
+  );
+
+  Widget _translatorPanel() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: _panel, border: Border.all(color: _line), borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 24, offset: const Offset(0, 12))]),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: _languagePicker(from, source: true)),
+        IconButton(onPressed: _swap, tooltip: 'جابه‌جایی زبان‌ها', icon: const Icon(Icons.swap_horiz_rounded), color: _blue, iconSize: 25),
+        Expanded(child: _languagePicker(to, source: false)),
+      ]),
+      const SizedBox(height: 12),
+      _textPane(isInput: true),
+      const SizedBox(height: 10),
+      _textPane(isInput: false),
+      const SizedBox(height: 10),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), decoration: BoxDecoration(color: const Color(0xFF0C1115), border: Border.all(color: const Color(0xFF202A31)), borderRadius: BorderRadius.circular(10)), child: Text(status, style: _faStyle(size: 10, color: const Color(0xFF9FB6C0)))),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _actionButton(Icons.delete_outline_rounded, 'پاک کردن', _clear),
+        _actionButton(Icons.content_copy_rounded, 'کپی ورودی', () => _copy(inputCtrl.text)),
+        _actionButton(Icons.paste_rounded, 'چسباندن', _paste),
+        _actionButton(Icons.copy_all_rounded, 'کپی نتیجه', () => _copy(output)),
+      ]),
+    ]),
+  );
+
+  Widget _languagePicker(Lang value, {required bool source}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10),
+    decoration: BoxDecoration(color: _panelDeep, border: Border.all(color: const Color(0xFF30343A)), borderRadius: BorderRadius.circular(11)),
+    child: DropdownButtonHideUnderline(child: DropdownButton<Lang>(
+      value: value,
+      isExpanded: true,
+      dropdownColor: const Color(0xFF1A1B20),
+      iconEnabledColor: _blue,
+      style: _faStyle(size: 12, weight: FontWeight.w600),
+      items: Lang.values.map((lang) => DropdownMenuItem(value: lang, child: Text(langLabel(lang), style: lang == Lang.en || lang == Lang.zv ? _latinStyle(size: 12) : _faStyle(size: 12)))).toList(),
+      onChanged: (next) => _changeLanguage(next, source: source),
+    )),
+  );
+
+  Widget _textPane({required bool isInput}) {
+    final lang = isInput ? from : to;
+    final text = isInput ? inputCtrl.text : output;
+    return Container(
+      decoration: BoxDecoration(color: _panelDeep, border: Border.all(color: const Color(0xFF23272D)), borderRadius: BorderRadius.circular(15)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(13, 11, 13, 8),
+          child: Row(children: [
+            Expanded(child: Text(isInput ? 'متن شما' : 'نتیجه ترجمه', style: _faStyle(size: 11, weight: FontWeight.w700, color: _soft))),
+            Text('${isInput ? 'INPUT' : 'OUTPUT'} · ${langCode(lang)}', style: _latinStyle(size: 8, color: _muted)),
+            if (!isInput && output.isNotEmpty) IconButton(visualDensity: VisualDensity.compact, onPressed: () => _copy(output), icon: const Icon(Icons.copy_rounded, size: 16), color: _blue, tooltip: 'کپی نتیجه'),
+          ]),
+        ),
+        if (isInput)
+          TextField(
+            controller: inputCtrl,
+            minLines: 4,
+            maxLines: 7,
+            textDirection: isRtl(lang) ? TextDirection.rtl : TextDirection.ltr,
+            textAlign: isRtl(lang) ? TextAlign.right : TextAlign.left,
+            textCapitalization: TextCapitalization.sentences,
+            autocorrect: false,
+            style: lang == Lang.zv || lang == Lang.en ? _latinStyle(size: 16, weight: FontWeight.w500, height: 1.65) : _faStyle(size: 16, height: 1.8),
+            decoration: InputDecoration(
+              hintText: switch (lang) { Lang.fa => 'مثلاً: ممد بریم بازی؟', Lang.en => 'e.g. I love you.', Lang.zv => 'مثلاً: Në Vü Drøklæv' },
+              hintStyle: _faStyle(size: 12, color: const Color(0xFF55545A)),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+            ),
+          )
+        else
+          Directionality(
+            textDirection: isRtl(lang) ? TextDirection.rtl : TextDirection.ltr,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 116, maxHeight: 210),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 5, 14, 14),
+              child: SingleChildScrollView(child: SelectableText(
+                output.isEmpty ? 'نتیجه اینجا ظاهر می‌شود...' : output,
+                textAlign: isRtl(lang) ? TextAlign.right : TextAlign.left,
+                style: output.isEmpty ? _faStyle(size: 12, color: const Color(0xFF55545A)) : (lang == Lang.fa ? _faStyle(size: 16, height: 1.8) : _latinStyle(size: 17, color: const Color(0xFFC9F3FF), height: 1.65)),
+              )),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(13, 0, 13, 10),
+          child: Align(alignment: Alignment.centerLeft, child: Text('${(isInput ? inputCtrl.text.length : output.length).toString().replaceAllMapped(RegExp(r'\\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m.group(0)!)] )} نویسه', style: _faStyle(size: 9, color: _muted))),
+        ),
+      ]),
     );
   }
 
-  Widget _langDropdown(Lang current, bool isFrom) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111216),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF292A2F)),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<Lang>(
-          value: current,
-          isExpanded: true,
-          dropdownColor: const Color(0xFF1A1B20),
-          items: Lang.values.map((l) => DropdownMenuItem(value: l, child: Text(langLabel(l)))).toList(),
-          onChanged: (v) {
-            if (v == null) return;
-            setState(() {
-              if (isFrom) from = v; else to = v;
-              output = translate(inputCtrl.text, from, to);
-            });
-          },
-        ),
-      ),
-    );
+  Widget _actionButton(IconData icon, String label, VoidCallback action) => OutlinedButton.icon(
+    onPressed: action,
+    icon: Icon(icon, size: 16),
+    label: Text(label, style: _faStyle(size: 10, weight: FontWeight.w600)),
+    style: OutlinedButton.styleFrom(foregroundColor: _soft, side: const BorderSide(color: _line), padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+  );
+
+  Widget _referencePanels(bool wide) {
+    final words = sampleWords.map((e) => _wordTile(e[0], e[1])).toList();
+    final phrases = samplePhrases.map((e) => _phraseTile(e[0], e[1])).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _panel(title: 'واژه‌های پایه ژاورک', subtitle: 'BASIC VOCABULARY', child: GridView.count(
+        crossAxisCount: wide ? 4 : 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        childAspectRatio: wide ? 1.7 : 1.35,
+        children: words,
+      )),
+      const SizedBox(height: 12),
+      _panel(title: 'جمله‌های نمونه ژاورک', subtitle: 'SPECIMENS', child: Column(children: [
+        for (final phrase in phrases) Padding(padding: const EdgeInsets.only(bottom: 8), child: phrase),
+      ])),
+    ]);
   }
+
+  Widget _wordTile(String fa, String zv) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: _panelDeep, border: Border.all(color: const Color(0xFF25282D)), borderRadius: BorderRadius.circular(11)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+      Text(zv, textDirection: TextDirection.ltr, style: _latinStyle(size: 13, color: _blue, weight: FontWeight.w700)),
+      const SizedBox(height: 4),
+      Text(fa, style: _faStyle(size: 10, color: _muted)),
+    ]),
+  );
+
+  Widget _phraseTile(String fa, String zv) => Material(
+    color: _panelDeep,
+    borderRadius: BorderRadius.circular(11),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(11),
+      onTap: () {
+        setState(() { from = Lang.fa; to = Lang.zv; inputCtrl.text = fa; output = translate(fa, from, to); });
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+        decoration: BoxDecoration(border: Border.all(color: const Color(0xFF25282D)), borderRadius: BorderRadius.circular(11)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(fa, style: _faStyle(size: 12, weight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text(zv, textDirection: TextDirection.ltr, style: _latinStyle(size: 12, color: _blue)),
+          const SizedBox(height: 4),
+          Text('برای انتقال به مترجم لمس کن', style: _faStyle(size: 9, color: _muted)),
+        ]),
+      ),
+    ),
+  );
+
+  Widget _panel({required String title, required String subtitle, required Widget child}) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: _panel, border: Border.all(color: _line), borderRadius: BorderRadius.circular(18)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [Expanded(child: Text(title, style: _faStyle(size: 12, weight: FontWeight.w700))), Text(subtitle, style: _latinStyle(size: 8, color: _muted))]),
+      const SizedBox(height: 12),
+      child,
+    ]),
+  );
 }
