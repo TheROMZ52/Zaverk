@@ -31,8 +31,9 @@ jobs:
       - name: Create Flutter scaffold and overlay sources
         run: |
           flutter create --project-name zaverk --org com.theromz52 zaverk_build
-          rm -rf zaverk_build/lib
+          rm -rf zaverk_build/lib zaverk_build/test
           cp -r mobile/lib zaverk_build/lib
+          cp -r mobile/test zaverk_build/test
           cp -r mobile/assets zaverk_build/assets
           cp mobile/pubspec.yaml zaverk_build/pubspec.yaml
           cp mobile/analysis_options.yaml zaverk_build/analysis_options.yaml || true
