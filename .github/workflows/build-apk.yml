@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'redesign/**']
     paths:
       - 'mobile/**'
       - '.github/workflows/build-apk.yml'
@@ -37,9 +37,20 @@ jobs:
           cp mobile/pubspec.yaml zaverk_build/pubspec.yaml
           cp mobile/analysis_options.yaml zaverk_build/analysis_options.yaml || true
 
+      - name: Ensure Android network permission
+        run: |
+          MANIFEST=zaverk_build/android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
+          fi
+
       - name: Pub get
         working-directory: zaverk_build
         run: flutter pub get
+
+      - name: Run translator tests
+        working-directory: zaverk_build
+        run: flutter test
 
       - name: Build Release APK
         working-directory: zaverk_build
