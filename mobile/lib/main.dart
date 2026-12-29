@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dictionary.dart';
@@ -73,6 +76,8 @@ class _TranslatorPageState extends State<TranslatorPage> {
   final inputCtrl = TextEditingController();
   String output = '';
   String status = 'آماده‌ام؛ متن را بنویس.';
+  Timer? _translationTimer;
+  int _translationRequest = 0;
 
   @override
   void initState() {
@@ -82,11 +87,107 @@ class _TranslatorPageState extends State<TranslatorPage> {
 
   void _translateNow() {
     if (!mounted) return;
+    _translationTimer?.cancel();
+    final requestId = ++_translationRequest;
+    final source = inputCtrl.text;
+    final localResult = translate(source, from, to);
+    final useOnline = (from == Lang.fa && to == Lang.en) || (from == Lang.en && to == Lang.fa);
     setState(() {
-      output = translate(inputCtrl.text, from, to);
-      status = inputCtrl.text.trim().isEmpty
+      output = localResult;
+      status = source.trim().isEmpty
           ? 'آماده‌ام؛ متن را بنویس.'
-          : 'ترجمه آماده است؛ ${output.length.toString()} نویسه خروجی.';
+          : useOnline
+              ? 'در حال ترجمه واقعی؛ fallback داخلی آماده است.'
+              : 'ترجمه آماده است؛ ${output.length} نویسه خروجی.';
+    });
+    if (source.trim().isEmpty || !useOnline) return;
+    _translationTimer = Timer(const Duration(milliseconds: 350), () {
+      _translateOnline(source, from, to, requestId);
+    });
+  }
+
+  Future<void> _translateOnline(String source, Lang sourceLang, Lang targetLang, int requestId) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final chunks = _splitTranslationText(source);
+      final translated = <String>[];
+      for (final chunk in chunks) {
+        if (requestId != _translationRequest) return;
+        final uri = Uri.https('api.mymemory.translated.net', '/get', {
+          'q': chunk,
+          'langpair': '${sourceLang.name}|${targetLang.name}',
+          'mt': '1',
+        });
+        final request = await client.getUrl(uri).timeout(const Duration(seconds: 8));
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        final response = await request.close().timeout(const Duration(seconds: 12));
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          throw HttpException('Translation service returned HTTP ${response.statusCode}');
+        }
+        final body = await response.transform(utf8.decoder).join().timeout(const Duration(seconds: 12));
+        final data = jsonDecode(body) as Map<String, dynamic>;
+        final responseData = data['responseData'] as Map<String, dynamic>?;
+        final value = responseData?['translatedText']?.toString();
+        if (value == null || value.isEmpty) throw const FormatException('No translation returned');
+        translated.add(_decodeHtmlEntities(value));
+      }
+      if (!mounted || requestId != _translationRequest) return;
+      final result = translated.join(' ').trim();
+      setState(() {
+        output = result;
+        status = 'ترجمه واقعی آماده شد؛ ${result.length} نویسه خروجی.';
+      });
+    } catch (_) {
+      if (!mounted || requestId != _translationRequest) return;
+      setState(() {
+        output = translate(source, sourceLang, targetLang);
+        status = 'سرویس آنلاین در دسترس نبود؛ fallback داخلی نمایش داده شد.';
+      });
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  List<String> _splitTranslationText(String source) {
+    final chunks = <String>[];
+    final words = source.split(RegExp(r'\\s+'));
+    var current = '';
+    for (final word in words) {
+      if (word.isEmpty) continue;
+      final candidate = current.isEmpty ? word : '$current $word';
+      if (utf8.encode(candidate).length <= 450) {
+        current = candidate;
+      } else {
+        if (current.isNotEmpty) chunks.add(current);
+        current = word;
+        if (utf8.encode(current).length > 450) {
+          final part = StringBuffer();
+          for (final rune in current.runes) {
+            final character = String.fromCharCode(rune);
+            if (utf8.encode('$part$character').length > 450 && part.isNotEmpty) {
+              chunks.add(part.toString());
+              part.clear();
+            }
+            part.write(character);
+          }
+          current = part.toString();
+        }
+      }
+    }
+    if (current.isNotEmpty) chunks.add(current);
+    return chunks;
+  }
+
+  String _decodeHtmlEntities(String value) {
+    var text = value
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&#x27;', "'");
+    return text.replaceAllMapped(RegExp(r'&#(\\d+);'), (match) {
+      return String.fromCharCode(int.tryParse(match.group(1)!) ?? 0xFFFD);
     });
   }
 
@@ -102,19 +203,20 @@ class _TranslatorPageState extends State<TranslatorPage> {
       }
       output = translate(inputCtrl.text, from, to);
     });
+    _translateNow();
   }
 
   void _swap() {
+    final previousOutput = output;
     setState(() {
       final previous = from;
       from = to;
       to = previous;
-      inputCtrl.value = TextEditingValue(
-        text: output,
-        selection: TextSelection.collapsed(offset: output.length),
-      );
-      output = translate(inputCtrl.text, from, to);
     });
+    inputCtrl.value = TextEditingValue(
+      text: previousOutput,
+      selection: TextSelection.collapsed(offset: previousOutput.length),
+    );
   }
 
   void _clear() {
@@ -440,7 +542,8 @@ class _TranslatorPageState extends State<TranslatorPage> {
     child: InkWell(
       borderRadius: BorderRadius.circular(11),
       onTap: () {
-        setState(() { from = Lang.fa; to = Lang.zv; inputCtrl.text = fa; output = translate(fa, from, to); });
+        setState(() { from = Lang.fa; to = Lang.zv; });
+        inputCtrl.text = fa;
       },
       child: Container(
         width: double.infinity,
