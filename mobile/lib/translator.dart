@@ -41,9 +41,7 @@ String _tidy(String value) => value
     .replaceAll(RegExp(r'\s+([،؛,:.!؟?])'), r'$1')
     .trim();
 
-const _wordBoundary =
-    r'A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u1E00-\u1EFF'
-    r'\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF';
+const _wordBoundary = r'A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u1E00-\u1EFF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF';
 
 class _ProtectedText {
   const _ProtectedText(this.text, this.values);
@@ -61,15 +59,15 @@ _ProtectedText _protect(
   for (final entry in entries) {
     if (entry.key.isEmpty) continue;
     final pattern = RegExp(
-      '(?<![' + _wordBoundary + '])' +
+      '(^|[^' + _wordBoundary + '])' +
       RegExp.escape(entry.key) +
-      '(?![' + _wordBoundary + '])',
+      '(?=$|[^' + _wordBoundary + '])',
       caseSensitive: caseSensitive,
     );
-    text = text.replaceAllMapped(pattern, (_) {
+    text = text.replaceAllMapped(pattern, (match) {
       final index = values.length;
       values.add(entry.value);
-      return '\uE000$index\uE001';
+      return '${match.group(1) ?? ''}\\uE000$index\\uE001';
     });
   }
   return _ProtectedText(text, values);
@@ -85,7 +83,7 @@ List<String> _chunks(String source) =>
     source.split(RegExp(r'(\uE000\d+\uE001|\s+)'));
 
 bool _isProtectedOrWhitespace(String value) =>
-    value.startsWith('\uE000') || value.trim().isEmpty;
+    value.contains('\uE000') || value.trim().isEmpty;
 
 String _transliterate(String source) {
   final output = StringBuffer();
