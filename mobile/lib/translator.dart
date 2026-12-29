@@ -41,95 +41,132 @@ String _tidy(String value) => value
     .replaceAll(RegExp(r'\s+([،؛,:.!؟?])'), r'$1')
     .trim();
 
-const _wordBoundary = r'A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u0400-\u052F\u1E00-\u1EFF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF';
-
-class _ProtectedText {
-  const _ProtectedText(this.text, this.values);
-  final String text;
-  final List<String> values;
+bool _isWordCharacter(String character) {
+  final code = character.runes.first;
+  return (code >= 0x30 && code <= 0x39) ||
+      (code >= 0x41 && code <= 0x5A) ||
+      (code >= 0x61 && code <= 0x7A) ||
+      (code >= 0x00C0 && code <= 0x024F) ||
+      (code >= 0x0370 && code <= 0x03FF) ||
+      (code >= 0x0400 && code <= 0x052F) ||
+      (code >= 0x1E00 && code <= 0x1EFF) ||
+      (code >= 0x0600 && code <= 0x06FF) ||
+      (code >= 0x0750 && code <= 0x077F) ||
+      (code >= 0x08A0 && code <= 0x08FF) ||
+      (code >= 0xFB50 && code <= 0xFDFF) ||
+      (code >= 0xFE70 && code <= 0xFEFF);
 }
 
-const _slotStart = '\uE000';
-const _slotEnd = '\uE001';
-final _slotPattern = '${RegExp.escape(_slotStart)}\\d+${RegExp.escape(_slotEnd)}';
+class _DictionaryEntry {
+  _DictionaryEntry(String key, this.value)
+      : characters = key.runes.map(String.fromCharCode).toList();
 
-_ProtectedText _protect(
-  String source,
-  List<MapEntry<String, String>> entries, {
-  bool caseSensitive = false,
+  final List<String> characters;
+  final String value;
+}
+
+List<_DictionaryEntry> _sortedEntries(Map<String, String> dictionary) {
+  final entries = dictionary.entries
+      .map((entry) => _DictionaryEntry(entry.key, entry.value))
+      .toList();
+  entries.sort((a, b) => b.characters.length.compareTo(a.characters.length));
+  return entries;
+}
+
+bool _matchesAt(
+  List<String> source,
+  int index,
+  _DictionaryEntry entry, {
+  required bool caseSensitive,
 }) {
-  var text = source;
-  final values = <String>[];
-  for (final entry in entries) {
-    if (entry.key.isEmpty) continue;
-    final pattern = RegExp(
-      '(^|[^' + _wordBoundary + '])' +
-      RegExp.escape(entry.key) +
-      r'(?=$|[^' + _wordBoundary + '])',
-      caseSensitive: caseSensitive,
-    );
-    text = text.replaceAllMapped(pattern, (match) {
-      final index = values.length;
-      values.add(entry.value);
-      return '${match.group(1) ?? ''}$_slotStart$index$_slotEnd';
-    });
+  if (index > 0 && _isWordCharacter(source[index - 1])) return false;
+  final end = index + entry.characters.length;
+  if (end > source.length) return false;
+  if (end < source.length && _isWordCharacter(source[end])) return false;
+
+  for (var offset = 0; offset < entry.characters.length; offset++) {
+    final actual = source[index + offset];
+    final expected = entry.characters[offset];
+    if (caseSensitive ? actual != expected : actual.toLowerCase() != expected.toLowerCase()) {
+      return false;
+    }
   }
-  return _ProtectedText(text, values);
+  return true;
 }
 
-String _restore(String source, List<String> values) =>
-    source.replaceAllMapped(
-      RegExp('${RegExp.escape(_slotStart)}(\\d+)${RegExp.escape(_slotEnd)}'),
-      (match) {
-        final index = int.parse(match.group(1)!);
-        return index < values.length ? values[index] : '';
-      },
-    );
-
-List<String> _chunks(String source) =>
-    source.split(RegExp('($_slotPattern|\\s+)'));
-
-bool _isProtectedOrWhitespace(String value) =>
-    value.contains(_slotStart) || value.trim().isEmpty;
-
-String _transliterate(String source) {
-  final output = StringBuffer();
-  for (final rune in source.runes) {
-    final character = String.fromCharCode(rune);
-    output.write(unit[character] ?? character);
-  }
-  return output.toString();
-}
-
-String _translateFa(String source) {
-  final entries = faToZv.entries.toList()
-    ..sort((a, b) => b.key.length.compareTo(a.key.length));
-  final protected = _protect(_normalizeFa(source), entries);
-  final converted = _chunks(protected.text).map((chunk) {
-    if (_isProtectedOrWhitespace(chunk)) return chunk;
-    return _transliterate(chunk);
-  }).join();
-  return _tidy(_restore(converted, protected.values));
-}
-
-String _translateEn(String source) {
-  final normalized = source.replaceAll('’', "'").replaceAll('‘', "'").trim();
-  final entries = enToZv.entries.toList()
-    ..sort((a, b) => b.key.length.compareTo(a.key.length));
-  final protected = _protect(normalized, entries);
-  final converted = _chunks(protected.text).map((chunk) {
-    if (_isProtectedOrWhitespace(chunk)) return chunk;
-    return enToZv[chunk.toLowerCase()] ?? chunk;
-  }).join();
-  return _tidy(_restore(converted, protected.values));
-}
-
-String _decodeUnknownZv(String source, Map<String, String> reverseUnits) {
+String _mapDictionary(
+  String source,
+  Map<String, String> dictionary, {
+  bool caseSensitive = true,
+  Map<String, String>? unknownCharacters,
+}) {
+  final characters = source.runes.map(String.fromCharCode).toList();
+  final entries = _sortedEntries(dictionary);
   final output = StringBuffer();
   var index = 0;
-  while (index < source.length) {
-    if (index + 2 <= source.length) {
-      final pair = source.substring(index, index + 2);
+
+  while (index < characters.length) {
+    var matched = false;
+    for (final entry in entries) {
+      if (!_matchesAt(characters, index, entry, caseSensitive: caseSensitive)) {
+        continue;
+      }
+      output.write(entry.value);
+      index += entry.characters.length;
+      matched = true;
+      break;
+    }
+    if (matched) continue;
+
+    final character = characters[index];
+    output.write(unknownCharacters?[character] ?? character);
+    index++;
+  }
+
+  return _tidy(output.toString());
+}
+
+String _translateFa(String source) => _mapDictionary(
+  _normalizeFa(source),
+  faToZv,
+  unknownCharacters: unit,
+);
+
+String _translateEn(String source) => _mapDictionary(
+  source.replaceAll('’', "'").replaceAll('‘', "'").trim(),
+  enToZv,
+  caseSensitive: false,
+);
+
+String _translateZv(String source) {
+  final reverseEntries = <MapEntry<String, String>>[
+    ...faToZv.entries.map((entry) => MapEntry(entry.value, entry.key)),
+    ...legacyZvToFa.entries.map((entry) => MapEntry(entry.key, entry.value)),
+  ];
+  final reverse = <String, String>{
+    for (final entry in reverseEntries) entry.key: entry.value,
+  };
+  final entries = _sortedEntries(reverse);
+  final reverseUnits = {for (final entry in unit.entries) entry.value: entry.key};
+  final characters = source.replaceAll('\u200c', '').runes.map(String.fromCharCode).toList();
+  final output = StringBuffer();
+  var index = 0;
+
+  while (index < characters.length) {
+    var matched = false;
+    for (final entry in entries) {
+      if (!_matchesAt(characters, index, entry, caseSensitive: false)) {
+        continue;
+      }
+      output.write(entry.value);
+      index += entry.characters.length;
+      matched = true;
+      break;
+    }
+    if (matched) continue;
+
+    if (index + 1 < characters.length) {
+      final pair = characters[index] + characters[index + 1];
       final decoded = reverseUnits[pair];
       if (decoded != null) {
         output.write(decoded);
@@ -137,29 +174,15 @@ String _decodeUnknownZv(String source, Map<String, String> reverseUnits) {
         continue;
       }
     }
-    output.write(source[index]);
+
+    output.write(characters[index]);
     index++;
   }
-  return output.toString();
+
+  return _tidy(output.toString());
 }
 
-String _translateZv(String source) {
-  final reverse = <MapEntry<String, String>>[
-    ...faToZv.entries.map((entry) => MapEntry(entry.value, entry.key)),
-    ...legacyZvToFa.entries.map((entry) => MapEntry(entry.key, entry.value)),
-  ]..sort((a, b) => b.key.length.compareTo(a.key.length));
-  final protected = _protect(source.replaceAll('\u200c', ''), reverse);
-  final reverseUnits = {for (final entry in unit.entries) entry.value: entry.key};
-  final decoded = _chunks(protected.text).map((chunk) {
-    if (_isProtectedOrWhitespace(chunk)) return chunk;
-    return _decodeUnknownZv(chunk, reverseUnits);
-  }).join();
-  return _tidy(_restore(decoded, protected.values));
-}
-
-String _translateFaToEn(String source) {
-  final entries = faToEn.entries.toList()
-    ..sort((a, b) => b.key.length.compareTo(a.key.length));
-  final protected = _protect(_normalizeFa(source), entries);
-  return _tidy(_restore(protected.text, protected.values));
-}
+String _translateFaToEn(String source) => _mapDictionary(
+  _normalizeFa(source),
+  faToEn,
+);
