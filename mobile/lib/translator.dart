@@ -71,7 +71,7 @@ _ProtectedText _protect(
     text = text.replaceAllMapped(pattern, (match) {
       final index = values.length;
       values.add(entry.value);
-      return '${match.group(1) ?? ''}\uE000$index\uE001';
+      return '${match.group(1) ?? ''}$_slotStart$index$_slotEnd';
     });
   }
   return _ProtectedText(text, values);
