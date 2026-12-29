@@ -61,7 +61,7 @@ _ProtectedText _protect(
     final pattern = RegExp(
       '(^|[^' + _wordBoundary + '])' +
       RegExp.escape(entry.key) +
-      '(?=$|[^' + _wordBoundary + '])',
+      r'(?=$|[^' + _wordBoundary + '])',
       caseSensitive: caseSensitive,
     );
     text = text.replaceAllMapped(pattern, (match) {
