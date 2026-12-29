@@ -420,6 +420,10 @@ class _TranslatorPageState extends State<TranslatorPage> {
       _textPane(isInput: true),
       const SizedBox(height: 10),
       _textPane(isInput: false),
+      if ((from == Lang.fa && to == Lang.en) || (from == Lang.en && to == Lang.fa)) ...[
+        const SizedBox(height: 8),
+        Text('برای ترجمه دقیق فارسی و انگلیسی، متن به سرویس MyMemory فرستاده می‌شود؛ اگر سرویس در دسترس نباشد، fallback داخلی فعال می‌ماند.', style: _faStyle(size: 9, color: _muted)),
+      ],
       const SizedBox(height: 10),
       Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10), decoration: BoxDecoration(color: const Color(0xFF0C1115), border: Border.all(color: const Color(0xFF202A31)), borderRadius: BorderRadius.circular(10)), child: Text(status, style: _faStyle(size: 10, color: const Color(0xFF9FB6C0)))),
       const SizedBox(height: 10),
