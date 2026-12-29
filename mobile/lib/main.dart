@@ -150,7 +150,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
 
   List<String> _splitTranslationText(String source) {
     final chunks = <String>[];
-    final words = source.split(RegExp(r'\\s+'));
+    final words = source.split(RegExp(r'\s+'));
     var current = '';
     for (final word in words) {
       if (word.isEmpty) continue;
@@ -186,7 +186,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
         .replaceAll('&quot;', '"')
         .replaceAll('&#39;', "'")
         .replaceAll('&#x27;', "'");
-    return text.replaceAllMapped(RegExp(r'&#(\\d+);'), (match) {
+    return text.replaceAllMapped(RegExp(r'&#(\d+);'), (match) {
       return String.fromCharCode(int.tryParse(match.group(1)!) ?? 0xFFFD);
     });
   }
@@ -493,7 +493,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(13, 0, 13, 10),
-          child: Align(alignment: Alignment.centerLeft, child: Text('${(isInput ? inputCtrl.text.length : output.length).toString().replaceAllMapped(RegExp(r'\\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m.group(0)!)] )} نویسه', style: _faStyle(size: 9, color: _muted))),
+          child: Align(alignment: Alignment.centerLeft, child: Text('${(isInput ? inputCtrl.text.length : output.length).toString().replaceAllMapped(RegExp(r'\d'), (m) => '۰۱۲۳۴۵۶۷۸۹'[int.parse(m.group(0)!)] )} نویسه', style: _faStyle(size: 9, color: _muted))),
         ),
       ]),
     );
