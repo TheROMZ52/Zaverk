@@ -49,6 +49,10 @@ class _ProtectedText {
   final List<String> values;
 }
 
+const _slotStart = '\uE000';
+const _slotEnd = '\uE001';
+final _slotPattern = '${RegExp.escape(_slotStart)}\\d+${RegExp.escape(_slotEnd)}';
+
 _ProtectedText _protect(
   String source,
   List<MapEntry<String, String>> entries, {
@@ -74,16 +78,19 @@ _ProtectedText _protect(
 }
 
 String _restore(String source, List<String> values) =>
-    source.replaceAllMapped(RegExp(r'\uE000(\d+)\uE001'), (match) {
-      final index = int.parse(match.group(1)!);
-      return index < values.length ? values[index] : '';
-    });
+    source.replaceAllMapped(
+      RegExp('${RegExp.escape(_slotStart)}(\\d+)${RegExp.escape(_slotEnd)}'),
+      (match) {
+        final index = int.parse(match.group(1)!);
+        return index < values.length ? values[index] : '';
+      },
+    );
 
 List<String> _chunks(String source) =>
-    source.split(RegExp(r'(\uE000\d+\uE001|\s+)'));
+    source.split(RegExp('($_slotPattern|\\s+)'));
 
 bool _isProtectedOrWhitespace(String value) =>
-    value.contains('\uE000') || value.trim().isEmpty;
+    value.contains(_slotStart) || value.trim().isEmpty;
 
 String _transliterate(String source) {
   final output = StringBuffer();
