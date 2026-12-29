@@ -56,7 +56,7 @@ class ZaverkApp extends StatelessWidget {
     theme: ThemeData(
       brightness: Brightness.dark,
       scaffoldBackgroundColor: _bg,
-      colorScheme: const ColorScheme.dark(primary: _blue, secondary: _coral, surface: _panel),
+      colorScheme: const ColorScheme.dark(primary: _blue, secondary: _coral, surface: _panelColor),
       useMaterial3: true,
       fontFamily: 'Vazirmatn',
     ),
@@ -566,7 +566,7 @@ class _TranslatorPageState extends State<TranslatorPage> {
 
   Widget _panel({required String title, required String subtitle, required Widget child}) => Container(
     padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: _panel, border: Border.all(color: _line), borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: _panelColor, border: Border.all(color: _line), borderRadius: BorderRadius.circular(18)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [Expanded(child: Text(title, style: _faStyle(size: 12, weight: FontWeight.w700))), Text(subtitle, style: _latinStyle(size: 8, color: _muted))]),
       const SizedBox(height: 12),
