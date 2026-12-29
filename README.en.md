@@ -4,7 +4,10 @@
 
 <br/>
 
-<img src="https://img.shields.io/badge/CONLANG-111111?style=for-the-badge&logo=googletranslate&logoColor=white" /> <img src="https://img.shields.io/badge/HTML-111111?style=for-the-badge&logo=html5&logoColor=white" /> <img src="https://img.shields.io/github/stars/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505&logo=github" /> <img src="https://img.shields.io/github/last-commit/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505" />
+<img src="https://img.shields.io/badge/CONLANG-111111?style=for-the-badge&logo=googletranslate&logoColor=white" />
+<img src="https://img.shields.io/badge/HTML-111111?style=for-the-badge&logo=html5&logoColor=white" />
+<img src="https://img.shields.io/github/stars/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505&logo=github" />
+<img src="https://img.shields.io/github/last-commit/TheROMZ52/Zaverk?style=for-the-badge&color=111111&labelColor=050505" />
 
 <br/>
 
@@ -16,18 +19,24 @@
 
 <img src="https://skillicons.dev/icons?i=html,css,js&theme=dark" />
 
+<br/>
+
+**[Live Translator](https://theromz52.github.io/Zaverk/)**
+
 </div>
 
 ---
 
 Žavërk is an experimental constructed language with its own alphabet, pronunciation system, and grammar.
 
+This repository contains the translator website, design specification, and language reference.
+
 ---
 
-## 01 / ALPHABET AND PRONUNCIATION
+## 01 / Alphabet & Pronunciation
 
 | Letter | Pronunciation |
-|---|---|
+|--------|---------------|
 | A | a / ā |
 | B | b |
 | C | k |
@@ -58,7 +67,7 @@
 ### Special letters
 
 | Letter | Pronunciation |
-|---|---|
+|--------|---------------|
 | Æ | ay |
 | Ø | o / a sound between "o" and "e" |
 | Ë | short e |
@@ -70,7 +79,7 @@
 ### Important letter combinations
 
 | Combination | Pronunciation |
-|---|---|
+|-------------|---------------|
 | CH | ch |
 | SH | sh |
 | KH | kh |
@@ -78,15 +87,15 @@
 | TH | t / th |
 | PH | f |
 
-**General pronunciation rule:** each letter usually represents a specific sound, so words are read approximately as they are written.
+**General rule:** each letter usually represents a specific sound, so words are read approximately as they are written.
 
 ---
 
-## 02 / GRAMMAR
+## 02 / Grammar
 
 ### 1. Sentence order
 
-The base structure is:
+Base structure:
 
 **Subject + Object + Verb**
 
@@ -101,7 +110,7 @@ Në Vü Drøklæv.
 ### 2. Pronouns
 
 | English | Žavërk |
-|---|---|
+|---------|--------|
 | I | Në |
 | You | Vü |
 | He / She / It | Ën |
@@ -114,13 +123,9 @@ Në Vü Drøklæv.
 `Bë` means "to be".
 
 | English | Žavërk |
-|---|---|
-| I am | Bë |
-| You are | Bë |
-| He / She / It is | Bë |
-| We are | Bën |
-| You are (plural) | Bën |
-| They are | Bën |
+|---------|--------|
+| I am / You are / He is | Bë |
+| We are / You are / They are | Bën |
 
 Example:
 
@@ -132,12 +137,12 @@ Në Bë Mëla.
 
 ### 4. Past tense
 
-The verb changes with a person-specific suffix to form the past tense.
+The verb takes a person-specific suffix.
 
 Example verb: `Varn` — to go
 
 | English | Žavërk |
-|---|---|
+|---------|--------|
 | I went | Varnë |
 | You went | Varnï |
 | He / She / It went | Varnø |
@@ -148,7 +153,7 @@ Example verb: `Varn` — to go
 ### 5. Present tense
 
 | English | Žavërk |
-|---|---|
+|---------|--------|
 | I go | Varna |
 | You go | Varni |
 | He / She / It goes | Varnor |
@@ -159,11 +164,7 @@ Example: `Në Varna.` — "I go."
 
 ### 6. Future tense
 
-The suffix `-ul` is used to form the future.
-
-`Varnul` means "will go".
-
-Example:
+The suffix `-ul` forms the future.
 
 ```text
 Në Varnul.
@@ -173,33 +174,31 @@ Në Varnul.
 
 ### 7. Negation
 
-Use `Næ` to make a sentence negative.
+Use `Næ`:
 
 ```text
 Næ Varna.
 Næ Bë Mëla.
 ```
 
-"I do not go." and "I am not good."
+"I do not go." / "I am not good."
 
 ### 8. Pluralization
 
-The suffix `-en` is generally used to form plurals.
+Suffix `-en`:
 
-`Drøk → Drøken`
-
-"Friend → Friends"
+`Drøk` → `Drøken` (friend → friends)
 
 ### 9. Adjectives
 
-Adjectives usually come after the noun.
+Adjectives usually follow the noun:
 
 - `Käv Mëla.` — good house
 - `Şevar Grön.` — big city
 
 ### 10. Questions
 
-For yes/no questions, keep the sentence structure and place a question mark at the end.
+Keep the sentence structure and add `?`:
 
 ```text
 Vü Bë Mëla?
@@ -212,39 +211,53 @@ Vü Bë Mëla?
 
 ### 11. Possession
 
-Use `de` to indicate possession.
+Use `de`:
 
 - `Käv de Në.` — my house
 - `VæƵ de Vü.` — your game
 
 ---
 
-## 03 / CORE SENTENCE PATTERNS
+## 03 / Core Vocabulary
+
+| English | Žavërk | English | Žavërk |
+|---------|--------|---------|--------|
+| Hello | Šævra | Greetings | Ðøren |
+| Goodbye | Krävul | Friend | Drøk |
+| House | Käv | City | Şevar |
+| Water | Ulv | Fire | Røk |
+| Good | Mëla | Bad | Durg |
+| Big | Grön | Small | Neli |
+| To go | Varn | To come | Kelm |
+| Game | VæƵ | World | Dæra |
+| Today | Tæna | Tomorrow | Tömra |
+| Thanks | Thëra | Please | Vëla |
+
+---
+
+## 04 / Core Sentence Patterns
 
 **Verb sentence:**
 
-Subject + Object + Verb
-
+Subject + Object + Verb  
 `Në Vü Drøklæv.` — I love you.
 
 **Descriptive sentence:**
 
-Subject + `Bë` + Adjective
-
+Subject + `Bë` + Adjective  
 `Në Bë Mëla.` — I am good.
 
 ---
 
-## 04 / RULE SUMMARY
+## 05 / Rule Summary
 
-- Base sentence order: Subject + Object + Verb.
-- Adjectives usually follow nouns.
-- The usual plural suffix is `-en`.
-- Use `Næ` for negation.
-- Use `-ul` for the future tense.
-- Verbs change across tenses.
-- Special letters such as `Æ`, `Ø`, `Ë`, `Ƶ`, `Š`, `Ž`, and `Ð` have distinct pronunciations.
-- Words are generally pronounced close to their written form.
+- Base sentence order: **Subject + Object + Verb**
+- Adjectives usually follow nouns
+- Plural suffix: `-en`
+- Negation: `Næ`
+- Future: suffix `-ul`
+- Special letters (`Æ Ø Ë Ƶ Š Ž Ð`) have distinct pronunciations
+- Words are generally pronounced close to their written form
 
 > Žavërk and its rules are experimental and may change as the language develops.
 
@@ -252,7 +265,7 @@ Subject + `Bë` + Adjective
 
 <div align="center">
 
-<a href="https://github.com/TheROMZ52?tab=repositories"><img src="https://img.shields.io/badge/MORE%20PROJECTS-111111?style=for-the-badge&logo=github&logoColor=white" /></a>
+**[Live Translator](https://theromz52.github.io/Zaverk/)** · [راهنمای فارسی](README.fa.md)
 
 <br/><br/>
 
