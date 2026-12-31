@@ -28,6 +28,14 @@ void main() {
       expect(translate('friendship', Lang.en, Lang.zv), 'friendship');
     });
 
+    test('keeps unsupported Persian words instead of pretending they were translated', () {
+      expect(translate('گجت', Lang.fa, Lang.en), 'گجت');
+    });
+
+    test('uses real local Persian-English dictionary entries', () {
+      expect(translate('سلام دوست من', Lang.fa, Lang.en), 'hello my friend');
+    });
+
     test('keeps punctuation attached to translated text', () {
       expect(translate('سلام!', Lang.fa, Lang.zv), 'Šævra!');
     });
