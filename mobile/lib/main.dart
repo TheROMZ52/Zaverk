@@ -264,6 +264,34 @@ class _TranslatorPageState extends State<TranslatorPage> {
       ));
   }
 
+  void _showPrivacy() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _panelColor,
+        title: Text('حریم خصوصی ژاورک', style: _faStyle(size: 17, weight: FontWeight.w800)),
+        content: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SingleChildScrollView(
+            child: Text(
+              'ژاورک برای استفاده به حساب کاربری نیاز ندارد و در نسخه فعلی، تاریخچه ترجمه یا پروفایل کاربر ایجاد نمی‌کند.\n\n'
+              'ترجمه فارسی ↔ انگلیسی برای پردازش از طریق HTTPS به سرویس MyMemory ارسال می‌شود؛ بنابراین متن این دو حالت در اختیار آن سرویس ثالث قرار می‌گیرد و تابع سیاست‌های حریم خصوصی همان سرویس است. متن‌های محرمانه، رمزها و اطلاعات حساس را وارد نکنید.\n\n'
+              'ترجمه فارسی ↔ ژاورک و انگلیسی ↔ ژاورک روی دستگاه انجام می‌شود. برنامه فقط هنگام انتخاب دکمه‌های کپی یا چسباندن با کلیپ‌بورد تعامل می‌کند.\n\n'
+              'نسخه کامل سیاست حریم خصوصی در وب‌سایت پروژه در دسترس است.',
+              style: _faStyle(size: 12, color: _soft, height: 1.9),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text('متوجه شدم', style: _faStyle(size: 12, color: _blue)),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     inputCtrl.removeListener(_translateNow);
@@ -294,7 +322,16 @@ class _TranslatorPageState extends State<TranslatorPage> {
                   const SizedBox(height: 14),
                   _referencePanels(wide),
                   const SizedBox(height: 18),
-                  Center(child: Text('ŽAVËRK  •  LANGUAGE LAB', style: _latinStyle(size: 9, color: _muted, weight: FontWeight.w500))),
+                  Column(
+                    children: [
+                      Center(child: Text('ŽAVËRK  •  LANGUAGE LAB', style: _latinStyle(size: 9, color: _muted, weight: FontWeight.w500))),
+                      TextButton.icon(
+                        onPressed: _showPrivacy,
+                        icon: const Icon(Icons.privacy_tip_outlined, size: 15),
+                        label: Text('حریم خصوصی', style: _faStyle(size: 10, color: _soft)),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
