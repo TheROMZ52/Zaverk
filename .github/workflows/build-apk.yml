@@ -44,10 +44,15 @@ jobs:
           if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
             sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />' "$MANIFEST"
           fi
+          sed -i 's/android:label="zaverk"/android:label="Žavërk"/' "$MANIFEST"
 
       - name: Pub get
         working-directory: zaverk_build
         run: flutter pub get
+
+      - name: Generate Android launcher icons
+        working-directory: zaverk_build
+        run: dart run flutter_launcher_icons
 
       - name: Run translator tests
         working-directory: zaverk_build
