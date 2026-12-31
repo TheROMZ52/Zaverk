@@ -21,7 +21,7 @@
 
 <br/>
 
-**[مترجم آنلاین ژاورک](https://theromz52.github.io/Zaverk/)**
+**[مترجم آنلاین ژاورک](https://theromz52.github.io/Zaverk/)** · [سیاست حریم خصوصی](https://theromz52.github.io/Zaverk/privacy.html)
 
 </div>
 
