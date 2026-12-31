@@ -182,7 +182,9 @@ String _translateZv(String source) {
   return _tidy(output.toString());
 }
 
-String _translateFaToEn(String source) => _mapDictionary(
-  _normalizeFa(source),
-  faToEn,
-);
+String _translateFaToEn(String source) {
+  final actualTranslations = Map<String, String>.fromEntries(
+    faToEn.entries.where((entry) => entry.key != entry.value),
+  );
+  return _mapDictionary(_normalizeFa(source), actualTranslations);
+}
