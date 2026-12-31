@@ -1,7 +1,7 @@
 name: zaverk
-description: Offline translator for the Žavërk constructed language.
+description: Offline-first Žavërk translator with online Persian-English translation and local fallback.
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -21,3 +21,10 @@ flutter:
   assets:
     - assets/logo.png
     - assets/banner.png
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn.ttf
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
