@@ -19,7 +19,7 @@
 
 <br/>
 
-**[Live Translator](https://theromz52.github.io/Zaverk/)**
+**[Live Translator](https://theromz52.github.io/Zaverk/)** · [Privacy Policy](https://theromz52.github.io/Zaverk/privacy.html)
 
 </div>
 
